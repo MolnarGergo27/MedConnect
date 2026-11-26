@@ -1,0 +1,131 @@
+{
+  "info": {
+    "name": "MedConnect Enterprise API - E2E & Rate Limit Suite",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8000" },
+    { "key": "doctorId", "value": "11111111-1111-1111-1111-111111111111" },
+    { "key": "patientId", "value": "22222222-2222-2222-2222-222222222222" }
+  ],
+  "item": [
+    {
+      "name": "1. Create Slot Batch (HATEOAS & Versioning)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 201 Created', function () { pm.response.to.have.status(201); });",
+              "const data = pm.response.json();",
+              "pm.test('HATEOAS _links present', function () { pm.expect(data[0]).to.have.property('_links'); });",
+              "pm.collectionVariables.set('slotId', data[0].id);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/vnd.med.v1+json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"slots\": [{\"doctor_id\": \"{{doctorId}}\", \"start_time\": \"2026-12-22T10:00:00Z\", \"end_time\": \"2026-12-22T10:30:00Z\"}]}"
+        },
+        "url": "{{baseUrl}}/slots/batch"
+      }
+    },
+    {
+      "name": "2. Book Appointment Slot",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Slot booked (200 OK)', function () { pm.response.to.have.status(200); });",
+              "const json = pm.response.json();",
+              "pm.test('Status is booked and join_chat link exists', function () {",
+              "  pm.expect(json.status).to.eql('booked');",
+              "  pm.expect(json._links).to.have.property('join_chat');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Accept", "value": "application/vnd.med.v1+json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"patient_id\": \"{{patientId}}\"}"
+        },
+        "url": "{{baseUrl}}/slots/{{slotId}}/booking"
+      }
+    },
+    {
+      "name": "3. Doctor Login (Session Cookie & Rate Limit Headers)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Login succeeded or rate limited', function () {",
+              "  pm.expect([200, 429]).to.include(pm.response.code);",
+              "});",
+              "pm.test('RateLimit headers present', function () {",
+              "  pm.response.to.have.header('X-RateLimit-Limit');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/vnd.med.v1+json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"dr.kovacs@medconnect.local\", \"password\": \"Doctor123!\"}"
+        },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "4. Create Lab Order & Poll Status",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Lab order created (201)', function () { pm.response.to.have.status(201); });",
+              "pm.collectionVariables.set('orderId', pm.response.json().id);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/vnd.med.v1+json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"patient_id\": \"{{patientId}}\", \"doctor_id\": \"{{doctorId}}\", \"test_type\": \"Teljes verkep\"}"
+        },
+        "url": "{{baseUrl}}/lab-orders"
+      }
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+Összehasonlítás: EESZT, vagy magánklinika platform háttérmotorja (működteti az orvos-beteg találkozók, leletek és a biztonsági ellenőrzések hátterét)
+
+
+* Orvosok rendelési idejét kezeli, dupla foglalást megakadályozza
+* Valós idejű, titkosított csevegőszobát biztosít a lefoglalt időpontban az orvos és a páciens között
+* Biztonságosan tárolja a diagnózisokat és laborrendeléseket, amit több fajta formátumban lehet exportálni, valamint értesíti a pácienst ha elkészült a lelete
+* A beteg csak a saját, az orvos pedig csak a hozzá bejelentkezett páciens adatait láthatja, ráadásul csak rendelési időben
+* A belső rendszerüzenetekből automatikusan kitakarja az érzékeny adatokat, valamint ha a páciens kéri akkor el lehet takarni az adatait (igény szerint)
+* Képes együttműködni a régi típusú kórházi és biztosítói rendszerekkel is: matematikai képlettel ellenőrzi a magyar TAJ-szám valódiságát, és lekérdezi, hogy érvényes-e a beteg biztosítása
+* Minden fontos eseményt rögzít egy naplóban a teljes átláthatóság érdekében.

@@ -1,0 +1,438 @@
+openapi: 3.1.0
+info:
+  title: MedConnect API
+  version: 1.0.0
+  description: Healthcare appointment booking and doctor profile management REST API.
+
+servers:
+  - url: http://localhost:8000
+    description: Local development server
+
+components:
+  schemas:
+    DoctorProfileCreate:
+      type: object
+      required:
+        - full_name
+        - specialty
+        - clinic_address
+      properties:
+        full_name:
+          type: string
+          example: "Dr. Kovács Anna"
+        specialty:
+          type: string
+          example: "Kardiológia"
+        clinic_address:
+          type: string
+          example: "8000 Székesfehérvár, Fő utca 12."
+        is_active:
+          type: boolean
+          default: true
+
+    DoctorProfile:
+      type: object
+      required:
+        - id
+        - full_name
+        - specialty
+        - clinic_address
+        - is_active
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        full_name:
+          type: string
+          example: "Dr. Kovács Anna"
+        specialty:
+          type: string
+          example: "Kardiológia"
+        clinic_address:
+          type: string
+          example: "8000 Székesfehérvár, Fő utca 12."
+        is_active:
+          type: boolean
+          default: true
+
+    AppointmentSlotCreate:
+      type: object
+      required:
+        - doctor_id
+        - start_time
+        - end_time
+      properties:
+        doctor_id:
+          type: string
+          format: uuid
+        start_time:
+          type: string
+          format: date-time
+        end_time:
+          type: string
+          format: date-time
+
+    AppointmentSlot:
+      type: object
+      required:
+        - id
+        - doctor_id
+        - patient_id
+        - start_time
+        - end_time
+        - status
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        doctor_id:
+          type: string
+          format: uuid
+        patient_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+          default: null
+        start_time:
+          type: string
+          format: date-time
+        end_time:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+            - available
+            - booked
+            - cancelled
+            - completed
+            - no_show
+          default: available
+
+    MedicalRecordCreate:
+      type: object
+      required:
+        - patient_id
+        - doctor_id
+        - diagnosis_code
+        - clinical_notes
+      properties:
+        patient_id:
+          type: string
+          format: uuid
+        doctor_id:
+          type: string
+          format: uuid
+        slot_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+          default: null
+        diagnosis_code:
+          type: string
+          pattern: "^[A-Z][0-9]{2}(\\.[0-9A-Z]{1,4})?$"
+          example: "I10"
+        clinical_notes:
+          type: string
+          example: "Vérnyomáskontroll javasolt 4 hét múlva."
+
+    MedicalRecord:
+      type: object
+      required:
+        - id
+        - patient_id
+        - doctor_id
+        - slot_id
+        - diagnosis_code
+        - clinical_notes
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        patient_id:
+          type: string
+          format: uuid
+        doctor_id:
+          type: string
+          format: uuid
+        slot_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+          default: null
+        diagnosis_code:
+          type: string
+          pattern: "^[A-Z][0-9]{2}(\\.[0-9A-Z]{1,4})?$"
+          example: "I10"
+        clinical_notes:
+          type: string
+          example: "Vérnyomáskontroll javasolt 4 hét múlva."
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+
+    LabOrderCreate:
+      type: object
+      required:
+        - patient_id
+        - doctor_id
+        - test_type
+      properties:
+        patient_id:
+          type: string
+          format: uuid
+        doctor_id:
+          type: string
+          format: uuid
+        test_type:
+          type: string
+          example: "Teljes vérkép és CRP"
+
+    LabOrder:
+      type: object
+      required:
+        - id
+        - patient_id
+        - doctor_id
+        - test_type
+        - status
+        - result_summary
+        - ordered_at
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        patient_id:
+          type: string
+          format: uuid
+        doctor_id:
+          type: string
+          format: uuid
+        test_type:
+          type: string
+          example: "Teljes vérkép és CRP"
+        status:
+          type: string
+          enum:
+            - ordered
+            - sample_collected
+            - in_progress
+            - completed
+            - cancelled
+          default: ordered
+        result_summary:
+          type:
+            - string
+            - "null"
+          default: null
+        ordered_at:
+          type: string
+          format: date-time
+          readOnly: true
+
+    ProblemDetails:
+      type: object
+      required:
+        - type
+        - title
+        - status
+      properties:
+        type:
+          type: string
+          format: uri
+          example: "https://api.medconnect.local/errors/not-acceptable"
+        title:
+          type: string
+          example: "Not Acceptable"
+        status:
+          type: integer
+          format: int32
+          example: 406
+        detail:
+          type: string
+          example: "A kért Accept fejléc nem támogatott. Támogatott típusok: application/json, application/vnd.med.v1+json."
+        instance:
+          type: string
+          example: "/doctors"
+
+  responses:
+    NotAcceptable:
+      description: "Not Acceptable - Unsupported Accept header"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+
+    UnprocessableEntity:
+      description: "Unprocessable Entity - Validation error"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+
+paths:
+  /doctors:
+    get: 
+      summary: Orvosok listázása
+      operationId: listDoctors
+      responses:
+        "200":
+          description: Orvosprofilok sikeres lekérdezése
+          content:
+            application/vnd.med.v1+json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DoctorProfile"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
+    post:
+      summary: Új orvosprofil létrehozása
+      operationId: createDoctor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DoctorProfileCreate"
+      responses:
+        "201":
+          description: Orvosprofil sikeresen létrehozva
+          content:
+            application/vnd.med.v1+json:
+              schema:
+                $ref: "#/components/schemas/DoctorProfile"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
+  /slots:
+    get:
+      summary: Idősávok listázása
+      operationId: listSlots
+      responses:
+        "200":
+          description: Idősávok sikeres lekérdezése
+          content:
+            application/vnd.med.v1+json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AppointmentSlot"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
+    post:
+      summary: Új idősáv létrehozása
+      operationId: createSlot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppointmentSlotCreate"
+      responses:
+        "201":
+          description: Idősáv sikeresen létrehozva
+          content:
+            application/vnd.med.v1+json:
+              schema:
+                $ref: "#/components/schemas/AppointmentSlot"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
+  /records:
+    get:
+      summary: Egészségügyi dokumentációk listázása
+      operationId: listRecords
+      responses:
+        "200":
+          description: Egészségügyi dokumentációk sikeres lekérdezése
+          content:
+            application/vnd.med.v1+json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MedicalRecord"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
+    post:
+      summary: Új egészségügyi dokumentáció rögzítése
+      operationId: createRecord
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MedicalRecordCreate"
+      responses:
+        "201":
+          description: Egészségügyi dokumentáció sikeresen létrehozva
+          content:
+            application/vnd.med.v1+json:
+              schema:
+                $ref: "#/components/schemas/MedicalRecord"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
+  /lab-orders:
+    get:
+      summary: Laborbeutalók listázása
+      operationId: listLabOrders
+      responses:
+        "200":
+          description: Laborbeutalók sikeres lekérdezése
+          content:
+            application/vnd.med.v1+json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LabOrder"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
+    post:
+      summary: Új laborbeutaló létrehozása
+      operationId: createLabOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LabOrderCreate"
+      responses:
+        "201":
+          description: Laborbeutaló sikeresen létrehozva
+          content:
+            application/vnd.med.v1+json:
+              schema:
+                $ref: "#/components/schemas/LabOrder"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
